@@ -1,5 +1,5 @@
 // ebike-multi-simulator.js
-require('dotenv').config();
+require("dotenv").config();
 const mqtt = require("mqtt");
 
 // MQTT broker (replace with your broker address)
@@ -21,11 +21,11 @@ function simulateEbike(id) {
 
   let bike = {
     id,
-    status: "locked",
+    status: "lock",
     battery: 100,
     voltage: 48.0,
     lat: 6.9271 + id * 0.001,
-    long: 79.8612 + id * 0.001
+    long: 79.8612 + id * 0.001,
   };
   bikes[id] = bike;
 
@@ -37,7 +37,7 @@ function simulateEbike(id) {
     username: MQTT_USER,
     password: MQTT_PASS,
     keepalive: parseInt(process.env.MQTT_KEEPALIVE) || 30,
-    reconnectPeriod: parseInt(process.env.MQTT_RECONNECT_PERIOD) || 2000
+    reconnectPeriod: parseInt(process.env.MQTT_RECONNECT_PERIOD) || 2000,
   });
 
   client.on("connect", () => {
@@ -65,7 +65,7 @@ function simulateEbike(id) {
         voltage: bike.voltage.toFixed(2),
         timestamp: new Date().toISOString(),
         lat: bike.lat.toFixed(6),
-        long: bike.long.toFixed(6)
+        long: bike.long.toFixed(6),
       };
 
       client.publish(telemetryTopic, JSON.stringify(payload));
@@ -78,8 +78,8 @@ function simulateEbike(id) {
     if (topic === commandTopic) {
       try {
         const cmd = JSON.parse(message.toString());
-        if (cmd.status) {
-          bike.status = cmd.status;
+        if (cmd.command) {
+          bike.status = cmd.command;
           console.log(`⚡ Bike ${bike.id} set status to: ${bike.status}`);
         }
       } catch (e) {
@@ -90,6 +90,6 @@ function simulateEbike(id) {
 }
 
 // Start simulation for 5 bikes
-for (let i = 1; i <= 5; i++) {
+for (let i = 1; i <= 1; i++) {
   simulateEbike(i);
 }
