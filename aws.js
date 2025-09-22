@@ -28,15 +28,14 @@ function simulateEbike(id) {
 
   let bike = {
     id,
-    status: "locked",
-    battery: 100,
-    voltage: 48.0,
-    lat: 6.9271 + id * 0.001,
-    long: 79.8612 + id * 0.001
+    status: "UNLOCKED", // match "lock_status" in your format
+    battery: 88,
+    voltage: 37.35,
+    lat: 7.0581373, // starting lat
+    long: 79.54382035 // starting long
   };
   bikes[id] = bike;
 
-  // Build connection options for this bike
   const options = {
     clientId: `${CLIENT_ID_PREFIX}${id}`,
     host: ENDPOINT,
@@ -50,34 +49,45 @@ function simulateEbike(id) {
     reconnectPeriod: 2000
   };
 
-  // Connect to AWS IoT
   const client = mqtt.connect(options);
 
   client.on("connect", () => {
     console.log(`✅ Bike ${id} connected to AWS IoT`);
 
-    // Subscribe to command topic
     client.subscribe(commandTopic, (err) => {
       if (err) console.error(`❌ Bike ${id} failed to subscribe`);
       else console.log(`📩 Bike ${id} subscribed to ${commandTopic}`);
     });
 
-    // Publish telemetry every 10s
     setInterval(() => {
-      if (bike.status === "ride") {
+      if (bike.status === "UNLOCKED") {
         randomMove(bike);
         bike.battery = Math.max(0, bike.battery - 0.02);
         bike.voltage = 48 * (bike.battery / 100);
       }
 
+      const now = new Date();
+      const dateStr = now.toISOString().slice(2, 10).replace(/-/g, ""); // YYMMDD
+      const timeStr = now.toISOString().slice(11, 19).replace(/:/g, "") + ".0"; // HHMMSS.0
+
       const payload = {
-        id: bike.id,
-        status: bike.status,
-        battery: bike.battery.toFixed(2),
-        voltage: bike.voltage.toFixed(2),
-        timestamp: new Date().toISOString(),
-        lat: bike.lat.toFixed(6),
-        long: bike.long.toFixed(6)
+        location: {
+          latitude: bike.lat.toFixed(6),
+          lat_dir: bike.lat >= 0 ? "N" : "S",
+          longitude: bike.long.toFixed(6),
+          lon_dir: bike.long >= 0 ? "E" : "W",
+          date: dateStr,
+          time: timeStr,
+          altitude: 39.8,
+          speed: bike.status === "UNLOCKED" ? 10.0 : 0.0,
+          course: 8.9
+        },
+        battery: {
+          adc: Math.floor(bike.battery * 41), // mock adc conversion
+          percentage: Math.round(bike.battery),
+          voltage: parseFloat(bike.voltage.toFixed(2))
+        },
+        lock_status: bike.status // "UNLOCKED" or "LOCKED"
       };
 
       client.publish(telemetryTopic, JSON.stringify(payload));
@@ -86,13 +96,13 @@ function simulateEbike(id) {
   });
 
   client.on("message", (topic, message) => {
-    console.log("asdasd", topic,message.toString());
-    
     if (topic === commandTopic) {
       try {
         const cmd = JSON.parse(message.toString());
-        if (cmd.status) {
-          bike.status = cmd.status;
+        console.log("🔧 Command received:", cmd.command);
+
+        if (cmd.command) {
+          bike.status = cmd.command.toUpperCase();
           console.log(`⚡ Bike ${bike.id} set status to: ${bike.status}`);
         }
       } catch (e) {
@@ -106,7 +116,7 @@ function simulateEbike(id) {
   });
 }
 
-// Start simulation for 5 bikes
+// Start simulation for 1 bike
 for (let i = 1; i <= 1; i++) {
   simulateEbike(i);
 }
