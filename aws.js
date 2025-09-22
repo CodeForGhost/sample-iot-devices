@@ -28,7 +28,7 @@ function simulateEbike(id) {
 
   let bike = {
     id,
-    status: "UNLOCKED", // match "lock_status" in your format
+    status: "LOCKED", // match "lock_status" in your format
     battery: 88,
     voltage: 37.35,
     lat: 7.0581373, // starting lat
